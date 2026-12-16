@@ -55,13 +55,13 @@ default; `--wordlist-limit N` caps it (0 = unlimited), and `--wordlist-plugins` 
 ## Console progress and timing
 
 - **No-argument interactive menu.** Running `wpinspect` with no arguments in a TTY shows a
-  colored banner/logo and a redis-strike-style console menu: `0` set target, `1/2/3` run a
+  colored banner/logo and a numbered console menu: `0` set target, `1/2/3` run a
   passive/mixed/aggressive scan, `4` tune threads/throttle/jitter/timeout/retries/TLS/online-CVE,
   `5` quit. Arrow keys (`↑`/`↓` + Enter) or a direct digit select an item. Picking a scan asks
-  for the target (if unset) and an optional JSON output path, streams wifite-style progress
-  lines, prints the report, then returns to the menu; `q` exits.
+  for the target (if unset) and an optional JSON output path, streams scrolling progress lines,
+  prints the report, then returns to the menu; `q` exits.
   Flags still work exactly as before; in a non-TTY (pipe/CI) a bare `wpinspect` prints help.
-- **Console progress (wifite-style).** While scanning, `wpinspect` streams plain log lines to
+- **Console progress.** While scanning, `wpinspect` streams plain log lines to
   stderr — `[0:00:12] [+] Sensitive paths started — 12 templates`, per-stage completion lines
   with elapsed time and details, `[!]` findings/vulnerabilities, `[~]` retries, `[x]` errors,
   and every 2 seconds a `[*]` status line with each running stage's `current/total`, percent,

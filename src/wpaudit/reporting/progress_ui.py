@@ -1,4 +1,4 @@
-"""Console progress lines (wifite-style scrolling log) and timing summary."""
+"""Console progress lines (scrolling log) and timing summary."""
 
 from __future__ import annotations
 
@@ -174,7 +174,7 @@ def run_scan_with_progress(
     *,
     heartbeat_s: float = 2.0,
 ) -> ScanReport:
-    """Run ScanController while streaming wifite-style progress lines to stderr."""
+    """Run ScanController while streaming scrolling progress lines to stderr."""
     from ..controllers.scan import ScanController
 
     console = _stderr_console(cfg)

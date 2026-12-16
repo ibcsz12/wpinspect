@@ -1,4 +1,4 @@
-"""Interactive console menu for runs without CLI arguments (redis-strike style)."""
+"""Interactive console menu for runs without CLI arguments."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Interactive console menu (redis-strike style)."""
+"""Interactive console menu."""
 
 from __future__ import annotations
 
