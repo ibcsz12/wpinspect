@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/wpinspect.png" alt="wpinspect interactive console menu" width="900">
+</p>
+
 # wpinspect
 
 Local WordPress security-audit CLI. **Use only on sites you own or have explicit written
