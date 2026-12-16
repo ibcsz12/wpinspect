@@ -1,0 +1,27 @@
+schema: 1
+id: sensitive-readme-html
+info:
+  name: "readme.html accessible"
+  author: bench
+  severity: info
+  description: "The WordPress readme.html is publicly accessible and may disclose the core version."
+  tags: [information, readme]
+scope:
+  target: path
+  mode: passive
+requests:
+  - id: probe
+    method: GET
+    path: "readme.html"
+    follow_redirects: false
+    max_body_bytes: 32768
+matchers:
+  condition: and
+  matchers:
+    - type: status_code
+      status: [200]
+    - type: word
+      part: body
+      words: ["WordPress", "Version"]
+      condition: and
+      case_insensitive: true

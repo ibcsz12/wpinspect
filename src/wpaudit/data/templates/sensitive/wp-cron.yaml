@@ -1,0 +1,24 @@
+schema: 1
+id: sensitive-wp-cron
+info:
+  name: "wp-cron.php reachable"
+  author: bench
+  severity: info
+  description: "wp-cron.php is reachable from the network; external cron triggers may be abused for load."
+  tags: [configuration, cron]
+scope:
+  target: path
+  mode: passive
+requests:
+  - id: probe
+    method: GET
+    path: "wp-cron.php"
+    follow_redirects: false
+    max_body_bytes: 1024
+matchers:
+  condition: and
+  matchers:
+    - type: status_code
+      status: [200]
+    - type: content_length
+      max: 256

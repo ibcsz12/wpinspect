@@ -1,0 +1,27 @@
+schema: 1
+id: sensitive-uploads-listing
+info:
+  name: "Directory listing enabled on wp-content/uploads/"
+  author: bench
+  severity: medium
+  description: "The uploads directory is browsable, exposing uploaded files to enumeration."
+  tags: [exposure, listing, uploads]
+scope:
+  target: path
+  mode: passive
+requests:
+  - id: probe
+    method: GET
+    path: "wp-content/uploads/"
+    follow_redirects: false
+    max_body_bytes: 65536
+matchers:
+  condition: and
+  matchers:
+    - type: status_code
+      status: [200]
+    - type: word
+      part: body
+      words: ["Index of", "Parent Directory"]
+      condition: or
+      case_insensitive: true

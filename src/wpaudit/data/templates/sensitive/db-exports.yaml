@@ -1,0 +1,45 @@
+schema: 1
+id: sensitive-db-exports
+info:
+  name: "Exposed database export"
+  author: bench
+  severity: high
+  description: "A database dump (.sql/.zip) is publicly downloadable from a known location."
+  tags: [exposure, database, dump, sensitive]
+scope:
+  target: path
+  mode: passive
+  paths_file: db_exports.txt
+requests:
+  - id: probe
+    method: GET
+    path: "{{path}}"
+    follow_redirects: false
+    max_body_bytes: 32768
+matchers:
+  condition: and
+  matchers:
+    - type: status_code
+      status: [200]
+    - type: header
+      name: content-type
+      regex: ["text/html"]
+      negative: true
+    - type: word
+      part: body
+      words: ["wp-config-sample"]
+      negative: true
+    - condition: or
+      matchers:
+        - type: word
+          part: body
+          words: ["CREATE TABLE", "INSERT INTO", "-- MySQL dump", "-- MariaDB dump"]
+          condition: or
+        - type: regex
+          part: body
+          regex:
+            - "^PK\\x03\\x04"
+        - type: header
+          name: content-type
+          regex: ["application/zip", "application/x-zip-compressed", "application/x-sql", "application/sql"]
+          condition: or

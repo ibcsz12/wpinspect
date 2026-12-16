@@ -1,0 +1,40 @@
+schema: 1
+id: sensitive-wp-config-backup
+info:
+  name: "wp-config.php backup exposure"
+  author: bench
+  severity: critical
+  description: >-
+    A backup copy of wp-config.php is served over HTTP and contains database credentials.
+  references:
+    - https://wordpress.org/documentation/article/hardening-wordpress/
+  tags: [config, backup, exposure, sensitive]
+scope:
+  target: path
+  mode: passive
+  paths_file: config_backups.txt
+requests:
+  - id: probe
+    method: GET
+    path: "{{path}}"
+    headers:
+      Accept: "*/*"
+    follow_redirects: false
+    max_body_bytes: 65536
+matchers:
+  condition: and
+  matchers:
+    - type: status_code
+      status: [200]
+    - type: word
+      part: body
+      words: ["DB_NAME", "DB_PASSWORD"]
+      condition: and
+    - type: regex
+      part: body
+      regex:
+        - "define\\(\\s*['\"]DB_NAME['\"]"
+    - type: word
+      part: body
+      words: ["wp-config-sample"]
+      negative: true

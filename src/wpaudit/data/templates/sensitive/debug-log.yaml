@@ -1,0 +1,28 @@
+schema: 1
+id: sensitive-debug-log
+info:
+  name: "Exposed wp-content/debug.log"
+  author: bench
+  severity: medium
+  description: "WordPress debug log is publicly readable and may leak paths, queries or credentials."
+  tags: [exposure, debug, log]
+scope:
+  target: path
+  mode: passive
+requests:
+  - id: probe
+    method: GET
+    path: "wp-content/debug.log"
+    follow_redirects: false
+    max_body_bytes: 65536
+matchers:
+  condition: and
+  matchers:
+    - type: status_code
+      status: [200]
+    - type: regex
+      part: body
+      regex:
+        - "PHP (Warning|Fatal error|Notice|Deprecated)"
+        - "Stack trace:"
+      condition: or

@@ -1,0 +1,32 @@
+schema: 1
+id: sensitive-git-head
+info:
+  name: "Exposed .git directory (.git/HEAD)"
+  author: bench
+  severity: high
+  description: >-
+    The .git/HEAD file is readable. Exposed repository metadata may allow source code
+    disclosure and credential recovery from history.
+  references:
+    - https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management_Testing/05-Enumerate_Infrastructure_and_Application_Admin_Interfaces
+  tags: [exposure, git, sensitive]
+scope:
+  target: path
+  mode: passive
+requests:
+  - id: probe
+    method: GET
+    path: ".git/HEAD"
+    follow_redirects: false
+    max_body_bytes: 4096
+matchers:
+  condition: and
+  matchers:
+    - type: status_code
+      status: [200]
+    - type: regex
+      part: body
+      regex:
+        - "^ref:\\s+refs/"
+        - "^[0-9a-f]{40}\\s*$"
+      condition: or

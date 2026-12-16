@@ -1,0 +1,28 @@
+schema: 1
+id: sensitive-backup-folders
+info:
+  name: "Listable backup directory"
+  author: bench
+  severity: high
+  description: "A backup directory returns a directory listing and may expose database or file backups."
+  tags: [exposure, backup, listing]
+scope:
+  target: path
+  mode: passive
+  paths_file: backup_folders.txt
+requests:
+  - id: probe
+    method: GET
+    path: "{{path}}"
+    follow_redirects: false
+    max_body_bytes: 65536
+matchers:
+  condition: and
+  matchers:
+    - type: status_code
+      status: [200]
+    - type: word
+      part: body
+      words: ["Index of", "Parent Directory"]
+      condition: or
+      case_insensitive: true

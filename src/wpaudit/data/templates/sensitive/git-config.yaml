@@ -1,0 +1,30 @@
+schema: 1
+id: sensitive-git-config
+info:
+  name: "Exposed .git/config"
+  author: bench
+  severity: high
+  description: "The git repository config is readable and may leak remote URLs or credentials."
+  tags: [exposure, git, sensitive]
+scope:
+  target: path
+  mode: passive
+requests:
+  - id: probe
+    method: GET
+    path: ".git/config"
+    follow_redirects: false
+    max_body_bytes: 16384
+matchers:
+  condition: and
+  matchers:
+    - type: status_code
+      status: [200]
+    - type: word
+      part: body
+      words: ["[core]"]
+    - type: regex
+      part: body
+      regex:
+        - "\\[remote\\s+\""
+      condition: or

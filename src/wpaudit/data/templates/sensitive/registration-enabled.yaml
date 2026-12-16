@@ -1,0 +1,32 @@
+schema: 1
+id: sensitive-registration-enabled
+info:
+  name: "User registration enabled"
+  author: bench
+  severity: low
+  description: "Anyone can register on the site (wp-login.php?action=register shows the form)."
+  tags: [configuration, users, registration]
+scope:
+  target: path
+  mode: passive
+requests:
+  - id: probe
+    method: GET
+    path: "wp-login.php?action=register"
+    follow_redirects: false
+    max_body_bytes: 32768
+matchers:
+  condition: and
+  matchers:
+    - type: status_code
+      status: [200]
+    - type: word
+      part: body
+      words: ["name=\"user_email\"", "name=\"user_login\""]
+      condition: and
+    - type: word
+      part: body
+      words: ["Registration is disabled", "registration is currently not allowed"]
+      condition: or
+      case_insensitive: true
+      negative: true

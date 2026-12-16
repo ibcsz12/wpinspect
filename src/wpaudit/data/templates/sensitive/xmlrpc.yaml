@@ -1,0 +1,27 @@
+schema: 1
+id: sensitive-xmlrpc-enabled
+info:
+  name: "XML-RPC endpoint enabled"
+  author: bench
+  severity: low
+  description: >-
+    xmlrpc.php responds to GET with the standard XML-RPC message. The endpoint is commonly
+    targeted for brute-force amplification and pingback abuse.
+  tags: [configuration, xmlrpc]
+scope:
+  target: path
+  mode: passive
+requests:
+  - id: probe
+    method: GET
+    path: "xmlrpc.php"
+    follow_redirects: false
+    max_body_bytes: 4096
+matchers:
+  condition: and
+  matchers:
+    - type: status_code
+      status: [200]
+    - type: word
+      part: body
+      words: ["XML-RPC server accepts POST requests only"]

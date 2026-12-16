@@ -1,0 +1,31 @@
+schema: 1
+id: sensitive-dot-env
+info:
+  name: "Exposed .env file"
+  author: bench
+  severity: high
+  description: "Environment configuration file is readable and may contain secrets."
+  tags: [exposure, env, sensitive]
+scope:
+  target: path
+  mode: passive
+requests:
+  - id: probe
+    method: GET
+    path: ".env"
+    follow_redirects: false
+    max_body_bytes: 65536
+matchers:
+  condition: and
+  matchers:
+    - type: status_code
+      status: [200]
+    - type: regex
+      part: body
+      regex:
+        - "(?m)^(DB_|APP_|WP_|AWS_|MAIL_|SECRET|KEY)[A-Z0-9_]*="
+    - type: word
+      part: body
+      words: ["<html", "<!DOCTYPE"]
+      case_insensitive: true
+      negative: true

@@ -1,0 +1,1 @@
+"""Plugin version extraction finders."""
