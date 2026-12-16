@@ -37,6 +37,7 @@ The legacy `wpaudit` console alias and `WPAUDIT_*` environment variables still w
 ## Quick start
 
 ```bash
+wpinspect
 wpinspect https://example.com
 wpinspect https://example.com --format json -o report.json
 wpinspect https://example.com --detection-mode mixed --threads 4 --throttle 200 --jitter 100
