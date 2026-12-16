@@ -135,9 +135,20 @@ class ScanController:
 
             # After the baseline, the remaining HTTP stages are independent and run
             # concurrently; the shared HTTP semaphore still bounds total concurrency.
-            stage_results = await asyncio.gather(
-                *(safe_stage(name, coro, default) for name, coro, default in jobs)
-            )
+            stage_tasks = [
+                asyncio.create_task(safe_stage(name, coro, default))
+                for name, coro, default in jobs
+            ]
+            try:
+                stage_results = await asyncio.gather(*stage_tasks)
+            except asyncio.CancelledError:
+                # gather() raises before children finish; cancel and drain them so no
+                # task wakes up against a closed event loop.
+                for task in stage_tasks:
+                    if not task.done():
+                        task.cancel()
+                await asyncio.gather(*stage_tasks, return_exceptions=True)
+                raise
             by_name = {name: result for (name, _coro, _default), result in zip(jobs, stage_results)}
             wp_component = by_name.get("wp_version")
             plugin_list = by_name.get("plugins") or []

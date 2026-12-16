@@ -39,15 +39,22 @@ async def probe_slugs(ctx: ScanContext, slugs: list[str], stage: str = "plugins"
     for start in range(0, len(slugs), _PROBE_BATCH):
         batch = slugs[start : start + _PROBE_BATCH]
         tasks = [asyncio.create_task(_probe_one(ctx, slug, stage)) for slug in batch]
-        for slug, task in zip(batch, tasks):
-            try:
-                ev = await task
-            except Exception as exc:  # noqa: BLE001 - a single probe must not abort the stage
-                ctx.logger.debug("plugin probe %s failed: %s", slug, exc)
-                ev = None
-            if ev is not None:
-                results[slug] = ev
-            ctx.progress.stage_advance(stage, detail=slug)
+        try:
+            for slug, task in zip(batch, tasks):
+                try:
+                    ev = await task
+                except Exception as exc:  # noqa: BLE001 - a single probe must not abort the stage
+                    ctx.logger.debug("plugin probe %s failed: %s", slug, exc)
+                    ev = None
+                if ev is not None:
+                    results[slug] = ev
+                ctx.progress.stage_advance(stage, detail=slug)
+        finally:
+            # Cancellation (Ctrl+C) must drain the in-flight probes before the loop closes.
+            for task in tasks:
+                if not task.done():
+                    task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
     return results
 
 
@@ -60,7 +67,11 @@ def load_wordlist(ctx: ScanContext, kind: str) -> list[str]:
 
         paths = [Path(custom)]
     else:
-        name = "wordlists/plugins.txt" if kind == "plugin" else "wordlists/themes.txt"
+        # Aggressive mode defaults to the bounded popular list; full lists are huge
+        # (139k plugins / 33k themes) and are only used through an explicit custom path.
+        name = (
+            "wordlists/plugins-popular.txt" if kind == "plugin" else "wordlists/themes-popular.txt"
+        )
         paths = [builtin_data_dir() / name]
     slugs: list[str] = []
     seen: set[str] = set()
@@ -73,4 +84,7 @@ def load_wordlist(ctx: ScanContext, kind: str) -> list[str]:
                     slugs.append(line)
         except OSError:
             ctx.logger.warning("wordlist not readable: %s", p)
+    limit = ctx.config.wordlist_limit
+    if limit > 0:
+        slugs = slugs[:limit]
     return slugs

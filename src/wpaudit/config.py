@@ -44,6 +44,7 @@ class AppConfig(BaseModel):
     max_author_ids: int = Field(default=10, ge=1, le=1000)
     wordlist_plugins: str | None = None
     wordlist_themes: str | None = None
+    wordlist_limit: int = Field(default=500, ge=0, le=200000)
     templates_dir: str | None = None
     format: str = "console"
     output: str | None = None

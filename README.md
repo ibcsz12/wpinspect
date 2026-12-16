@@ -8,11 +8,11 @@ Local WordPress security-audit CLI. **Use only on sites you own or have explicit
 permission to test.** Default detection mode is passive; aggressive probing requires
 `--detection-mode aggressive`.
 
-## Install (from the release archive)
+## Install
 
 ```bash
 git clone https://github.com/ibcsz12/wpinspect.git
-cd wpinspect-0.1.0
+cd wpinspect
 ./install.sh
 # make sure ~/.local/bin is in PATH, then:
 wpinspect --version
@@ -45,15 +45,21 @@ wpinspect https://example.com --online-vuln --format sarif -o report.sarif
 wpinspect https://example.com --online-vuln --no-seebug --format json -o report.json
 wpinspect https://example.com --diff prev.json --webhook https://hooks.slack.com/services/...
 wpinspect https://example.com --no-progress
+wpinspect https://example.com --detection-mode aggressive --wordlist-limit 200
 ```
+
+Aggressive mode probes the bundled popular plugin/theme lists (500 plugins, 250 themes) by
+default; `--wordlist-limit N` caps it (0 = unlimited), and `--wordlist-plugins` /
+`--wordlist-themes` accept a custom wordlist file.
 
 ## Console progress and timing
 
 - **No-argument interactive menu.** Running `wpinspect` with no arguments in a TTY shows a
   colored banner/logo and a redis-strike-style console menu: `0` set target, `1/2/3` run a
   passive/mixed/aggressive scan, `4` tune threads/throttle/jitter/timeout/retries/TLS/online-CVE,
-  `5` quit. Picking a scan asks for the target (if unset) and an optional JSON output path,
-  streams wifite-style progress lines, prints the report, then returns to the menu; `q` exits.
+  `5` quit. Arrow keys (`↑`/`↓` + Enter) or a direct digit select an item. Picking a scan asks
+  for the target (if unset) and an optional JSON output path, streams wifite-style progress
+  lines, prints the report, then returns to the menu; `q` exits.
   Flags still work exactly as before; in a non-TTY (pipe/CI) a bare `wpinspect` prints help.
 - **Console progress (wifite-style).** While scanning, `wpinspect` streams plain log lines to
   stderr — `[0:00:12] [+] Sensitive paths started — 12 templates`, per-stage completion lines

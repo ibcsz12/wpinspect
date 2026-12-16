@@ -56,10 +56,11 @@ async def run(ctx: ScanContext) -> list[Component]:
 
     # 2. Mixed + aggressive: probe wordlist slugs for readme.txt / directory listing.
     if mode.rank >= DetectionMode.mixed.rank:
-        slugs = known_locations.load_wordlist(ctx, "plugin")
         if mode == DetectionMode.mixed:
             # Mixed only probes slugs already hinted by HTML (no blind wordlist).
-            slugs = [s for s in slugs if s in html_refs]
+            slugs = sorted(html_refs)
+        else:
+            slugs = known_locations.load_wordlist(ctx, "plugin")
         progress.stage_set_total(stage, 1 + len(slugs))
         probed = await known_locations.probe_slugs(ctx, slugs, stage=stage)
         for slug, ev in probed.items():

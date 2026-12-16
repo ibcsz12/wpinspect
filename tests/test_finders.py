@@ -106,3 +106,60 @@ async def test_rest_users():
     assert users[0].slug == "admin" and users[0].id == 1 and users[0].source == "rest_api"
     assert users[1].slug == "Editor" and users[1].id == 2
     assert users[2].slug == "bad-no-id" and users[2].id is None
+
+
+def test_wordlist_default_is_bounded_popular(tmp_path):
+    import logging
+    import types
+
+    from wpaudit.config import AppConfig
+    from wpaudit.finders.plugins import known_locations
+
+    ctx = types.SimpleNamespace(config=AppConfig(), logger=logging.getLogger("test"))
+    slugs = known_locations.load_wordlist(ctx, "plugin")
+    assert 0 < len(slugs) <= 500
+    assert "elementor" in slugs
+
+    ctx.config.wordlist_limit = 7
+    assert len(known_locations.load_wordlist(ctx, "plugin")) == 7
+
+    custom = tmp_path / "custom.txt"
+    custom.write_text("\n".join(f"slug-{i}" for i in range(12)))
+    ctx.config.wordlist_plugins = str(custom)
+    ctx.config.wordlist_limit = 4
+    assert known_locations.load_wordlist(ctx, "plugin") == [
+        "slug-0",
+        "slug-1",
+        "slug-2",
+        "slug-3",
+    ]
+    ctx.config.wordlist_limit = 0
+    assert len(known_locations.load_wordlist(ctx, "plugin")) == 12
+
+
+@pytest.mark.asyncio
+async def test_probe_slugs_cancellation_drains_tasks():
+    import asyncio
+    import logging
+    import types
+
+    from wpaudit.finders.plugins import known_locations
+
+    class HangingCtx:
+        logger = logging.getLogger("test")
+        progress = types.SimpleNamespace(stage_advance=lambda *a, **k: None)
+
+        async def url(self, path: str) -> str:
+            return "https://t.test/" + path
+
+        async def get(self, path: str, **_kwargs: object):
+            await asyncio.Event().wait()
+
+    task = asyncio.create_task(known_locations.probe_slugs(HangingCtx(), ["a", "b", "c"]))
+    await asyncio.sleep(0.01)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    await asyncio.sleep(0)
+    pending = [t for t in asyncio.all_tasks() if t is not asyncio.current_task()]
+    assert pending == []

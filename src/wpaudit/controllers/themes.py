@@ -54,9 +54,11 @@ async def run(ctx: ScanContext) -> list[Component]:
     progress.stage_advance(stage, detail=f"{len(found)} from HTML")
 
     if mode.rank >= DetectionMode.mixed.rank:
-        slugs = known_locations.load_wordlist(ctx, "theme")
         if mode == DetectionMode.mixed:
-            slugs = [s for s in slugs if s in html_refs]
+            # Mixed only probes slugs already hinted by HTML (no blind wordlist).
+            slugs = sorted(html_refs)
+        else:
+            slugs = known_locations.load_wordlist(ctx, "theme")
         progress.stage_set_total(stage, 1 + len(slugs))
         probed = await known_locations.probe_slugs(ctx, slugs, stage=stage)
         for slug, ev in probed.items():

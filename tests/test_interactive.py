@@ -174,3 +174,41 @@ def test_modes_build_valid_config(tmp_path, mode):
     cfg = interactive.load_config(cli_overrides=interactive.build_overrides(state, mode, ""))
     assert cfg.detection_mode.value == mode
     assert cfg.target == "https://example.test"
+
+
+def test_menu_choice_arrow_navigation(monkeypatch, capsys):
+    monkeypatch.setattr(interactive, "_color_enabled", lambda: False)
+    monkeypatch.setattr(interactive, "_is_tty", lambda: True)
+    keys = iter(["down", "down", "up", "enter"])
+    monkeypatch.setattr(interactive, "_read_key", lambda: next(keys))
+    assert interactive._menu_choice() == "2"
+    out = capsys.readouterr().out
+    assert "selected:" in out
+
+
+def test_menu_choice_digit_and_quit(monkeypatch, capsys):
+    monkeypatch.setattr(interactive, "_color_enabled", lambda: False)
+    monkeypatch.setattr(interactive, "_is_tty", lambda: True)
+    monkeypatch.setattr(interactive, "_read_key", lambda: "4")
+    assert interactive._menu_choice() == "4"
+    monkeypatch.setattr(interactive, "_read_key", lambda: "eof")
+    assert interactive._menu_choice() == "q"
+
+
+def test_scan_action_ctrl_c_stays_in_menu(monkeypatch, capsys):
+    import typer
+
+    import wpaudit.cli as cli
+
+    monkeypatch.setattr(interactive, "_color_enabled", lambda: False)
+    monkeypatch.setattr(interactive, "load_config", lambda **k: object())
+
+    def interrupted(cfg):
+        raise typer.Exit(130)
+
+    monkeypatch.setattr(cli, "_run_scan", interrupted)
+    _feed(monkeypatch, [""])
+    state = interactive.MenuState(target="https://example.test")
+    interactive._action_scan(state, "passive")
+    out = capsys.readouterr().out
+    assert "130" not in out

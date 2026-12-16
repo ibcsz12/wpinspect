@@ -4,8 +4,17 @@ from __future__ import annotations
 
 import os
 import sys
+import termios
+import tty
 from dataclasses import dataclass
 from typing import Any
+
+try:
+    import readline  # noqa: F401 - enables cursor/arrow editing in input()
+except ImportError:  # pragma: no cover - platform without readline
+    pass
+
+import typer
 
 from . import __version__
 from .config import load_config
@@ -28,6 +37,13 @@ _WIDTH = 58
 
 def _color_enabled() -> bool:
     return sys.stdout.isatty() and os.environ.get("NO_COLOR") is None
+
+
+def _is_tty() -> bool:
+    try:
+        return sys.stdin.isatty() and sys.stdout.isatty()
+    except (AttributeError, ValueError):
+        return False
 
 
 def _c(code: str, text: str) -> str:
@@ -147,6 +163,80 @@ def ask_target(default: str = "") -> str:
 
 
 # ---------------------------------------------------------------------------
+# arrow-key menu selector
+# ---------------------------------------------------------------------------
+
+_MENU_ORDER: tuple[tuple[str, str], ...] = (
+    ("0", "Target"),
+    ("1", "Passive"),
+    ("2", "Mixed"),
+    ("3", "Aggressive"),
+    ("4", "Settings"),
+    ("5", "Quit"),
+)
+
+
+def _read_key() -> str:
+    fd = sys.stdin.fileno()
+    old = termios.tcgetattr(fd)
+    try:
+        tty.setcbreak(fd)
+        ch = sys.stdin.read(1)
+        if ch == "\x1b":
+            seq = sys.stdin.read(1)
+            if seq == "[":
+                code = sys.stdin.read(1)
+                if code == "A":
+                    return "up"
+                if code == "B":
+                    return "down"
+            return "other"
+        if ch in ("\r", "\n"):
+            return "enter"
+        if ch == "\x03":
+            raise KeyboardInterrupt
+        if ch in ("\x04", ""):
+            return "eof"
+        return ch
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, old)
+
+
+def _menu_choice() -> str:
+    """Read a menu choice: arrow keys + Enter or a direct digit/letter."""
+    if not _is_tty():
+        return input(_c("36", "  choice › ")).strip().lower()
+
+    keys = [key for key, _label in _MENU_ORDER]
+    labels = dict(_MENU_ORDER)
+    index = 1
+    sys.stdout.write(_c("90", "  ↑/↓ select · Enter run · or type 0-5") + "\n")
+    sys.stdout.flush()
+    while True:
+        sys.stdout.write(f"\r\033[K  selected: {_c('1;36', keys[index])}  {labels[keys[index]]}")
+        sys.stdout.flush()
+        key = _read_key()
+        if key == "up":
+            index = (index - 1) % len(keys)
+        elif key == "down":
+            index = (index + 1) % len(keys)
+        elif key == "enter":
+            print()
+            return keys[index]
+        elif key in ("eof",):
+            print()
+            return "q"
+        elif key in ("q", "й"):
+            print()
+            return "q"
+        elif key in keys:
+            print()
+            return key
+        elif key in ("\x1b", "other"):
+            continue
+
+
+# ---------------------------------------------------------------------------
 # menu state and actions
 # ---------------------------------------------------------------------------
 
@@ -257,6 +347,9 @@ def _action_scan(state: MenuState, mode: str, config_file: str | None = None) ->
     try:
         report = _run_scan(cfg)
         _emit_output(cfg, report)
+    except typer.Exit:
+        # Ctrl+C during the scan: _run_scan already reported it; stay in the menu.
+        return
     except KeyboardInterrupt:
         print()
         warn("scan interrupted")
@@ -271,7 +364,7 @@ def run_interactive(config_file: str | None = None) -> int:
     while True:
         render_menu(state)
         try:
-            choice = input(_c("36", "  choice › ")).strip().lower()
+            choice = _menu_choice()
         except (EOFError, KeyboardInterrupt):
             print()
             return 0

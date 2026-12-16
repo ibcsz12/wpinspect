@@ -18,20 +18,31 @@ async def _probe_one(ctx: ScanContext, slug: str, stage: str) -> Evidence | None
     return None
 
 
+_PROBE_BATCH = 500
+
+
 async def probe_slugs(ctx: ScanContext, slugs: list[str], stage: str = "themes") -> dict[str, Evidence]:
     results: dict[str, Evidence] = {}
     if not slugs:
         return results
-    tasks = [asyncio.create_task(_probe_one(ctx, slug, stage)) for slug in slugs]
-    for slug, task in zip(slugs, tasks):
+    for start in range(0, len(slugs), _PROBE_BATCH):
+        batch = slugs[start : start + _PROBE_BATCH]
+        tasks = [asyncio.create_task(_probe_one(ctx, slug, stage)) for slug in batch]
         try:
-            ev = await task
-        except Exception as exc:  # noqa: BLE001
-            ctx.logger.debug("theme probe %s failed: %s", slug, exc)
-            ev = None
-        if ev is not None:
-            results[slug] = ev
-        ctx.progress.stage_advance(stage, detail=slug)
+            for slug, task in zip(batch, tasks):
+                try:
+                    ev = await task
+                except Exception as exc:  # noqa: BLE001
+                    ctx.logger.debug("theme probe %s failed: %s", slug, exc)
+                    ev = None
+                if ev is not None:
+                    results[slug] = ev
+                ctx.progress.stage_advance(stage, detail=slug)
+        finally:
+            for task in tasks:
+                if not task.done():
+                    task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
     return results
 
 
