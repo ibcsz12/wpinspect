@@ -11,7 +11,7 @@ permission to test.** Default detection mode is passive; aggressive probing requ
 ## Install (from the release archive)
 
 ```bash
-tar xzf wpinspect-0.1.0.tar.gz      # or: unzip wpinspect-0.1.0.zip
+git clone https://github.com/ibcsz12/wpinspect.git
 cd wpinspect-0.1.0
 ./install.sh
 # make sure ~/.local/bin is in PATH, then:
